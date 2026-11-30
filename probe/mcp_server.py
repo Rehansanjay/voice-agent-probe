@@ -67,8 +67,12 @@ mcp = MCPServer("voice-agent-probe", instructions=instructions)
 
 
 def normalise(number: str) -> str:
-    """+91 98 450-12345 -> +919845012345. Identity for the allow list, not for display."""
-    return re.sub(r"[\s\-().]", "", number.strip())
+    """+91 98 450-12345 -> +919845012345; a sip: address is only trimmed and lowercased.
+    Identity for the allow list, not for display."""
+    number = number.strip()
+    if number.lower().startswith("sip:"):
+        return number.lower()
+    return re.sub(r"[\s\-().]", "", number)
 
 
 def allowed_numbers() -> set[str]:

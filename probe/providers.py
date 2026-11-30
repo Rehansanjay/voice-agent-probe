@@ -172,20 +172,30 @@ class Twilio(Provider):
     async def dial(self, to, host, label):
         # The stream starts when the call is answered, as part of the TwiML.
         twiml = f"<Response><Connect><Stream url={quoteattr(f'wss://{host}/ws')} /></Connect></Response>"
+        # A sip: address reaches a SIP endpoint over the internet instead of the phone
+        # network; Twilio signs in with TWILIO_SIP_USERNAME/PASSWORD when it asks.
+        sip = to.strip().lower().startswith("sip:")
         form = [
-            ("To", "+" + _digits(to)),
+            ("To", to.strip() if sip else "+" + _digits(to)),
             ("From", "+" + _digits(os.environ["TWILIO_FROM_NUMBER"])),
             ("Twiml", twiml),
             ("StatusCallback", f"https://{host}/twilio/status"),
             ("StatusCallbackEvent", "answered"),
             ("StatusCallbackEvent", "completed"),
         ]
+        if sip and os.environ.get("TWILIO_SIP_USERNAME"):
+            form += [("SipAuthUsername", os.environ["TWILIO_SIP_USERNAME"]),
+                     ("SipAuthPassword", os.environ.get("TWILIO_SIP_PASSWORD", ""))]
         async with aiohttp.ClientSession(auth=self._auth()) as http:
             async with http.post(self._url(), data=form) as r:
                 reply = await r.json(content_type=None)
                 status = r.status
         call_id = reply.get("sid") if status < 300 and isinstance(reply, dict) else None
-        return call_id, f"dial-out: HTTP {status} {reply.get('status') or reply.get('message') if isinstance(reply, dict) else reply}"
+        if not isinstance(reply, dict):
+            return call_id, f"dial-out: HTTP {status} {reply}"
+        # On an error Twilio's "status" is the HTTP code again; the reason is in "message".
+        said = reply.get("status") if status < 300 else f"error {reply.get('code')}: {reply.get('message')}"
+        return call_id, f"dial-out: HTTP {status} {said}"
 
     async def hangup(self, call_id):
         async with aiohttp.ClientSession(auth=self._auth()) as http:

@@ -166,9 +166,16 @@ Both stream the call as 8 kHz μ-law over a websocket. Adding a provider
 [`probe/providers.py`](probe/providers.py): how to dial, how to hang up, and
 the shape of its media messages.
 
-The live calls so far went through EnableX. The Twilio path follows Twilio's
-Media Streams format and passes the rehearsal below; if you run it against a
-real Twilio call, I'd like to hear how it went.
+With `--provider twilio`, `--to` can also be a SIP address
+(`sip:+15550001234@your-project.sip.livekit.cloud`), so you can reach an agent
+that has a SIP address and no phone number. Set `TWILIO_SIP_USERNAME` and
+`TWILIO_SIP_PASSWORD` if the SIP side asks Twilio to sign in.
+
+Most live calls so far went through EnableX. The Twilio path has had one real
+call: to a robot with known timing in a LiveKit room, over SIP, placed through
+the MCP server below (`python -m tests.robot_call --livekit`). Every number in
+its report matched the stereo recording within about 0.1 s. A Twilio call over
+the phone network itself hasn't been run yet.
 
 ## Let your coding agent run it (MCP)
 
