@@ -170,6 +170,39 @@ The live calls so far went through EnableX. The Twilio path follows Twilio's
 Media Streams format and passes the rehearsal below; if you run it against a
 real Twilio call, I'd like to hear how it went.
 
+## Let your coding agent run it (MCP)
+
+`probe/mcp_server.py` puts the probe behind four MCP tools, so Claude Code,
+Cursor, Codex or any MCP client can phone your agent before and after a change
+and tell you what moved:
+
+| Tool | What it does |
+|---|---|
+| `call_agent` | 1-5 real calls under a label; returns what was measured, what stayed unknown, and the limits of the measurement |
+| `compare_labels` | the same summary or before/after comparison as `probe.compare` |
+| `list_results` | recent reports, newest first |
+| `read_report` | one full report, plus where its recording is |
+
+The server only dials what you allow, and that is enforced in the tool, not
+left to the agent's judgement. Add to `.env`:
+
+```bash
+PROBE_ALLOWED_NUMBERS=+14155550100          # your agent's number(s), comma-separated
+PROBE_DAILY_CALLS_PER_NUMBER=3              # optional, default 3
+PROBE_PUBLIC_HOST=                          # optional; default is the ngrok tunnel
+```
+
+Then register it (absolute paths, so it starts from any folder):
+
+```bash
+claude mcp add voice-agent-probe -- /path/to/python /path/to/voice-agent-probe/probe/mcp_server.py
+```
+
+`skills/voice-agent-probe/SKILL.md` tells the agent the before/after loop and
+how to read the numbers; copy it into your agent's skills folder. Keep ngrok
+running while it calls. `python -m tests.mcp_check` checks the server over
+stdio and against the fake agent below, without a real call.
+
 ## Case studies
 
 [**"Sorry, are you still there?" just as the caller starts talking**](case-studies/are-you-still-there.md):

@@ -6,3 +6,4 @@ numpy>=1.26
 python-dotenv>=1.0
 websockets>=12  # tests/rehearse.py
 audioop-lts>=0.2; python_version >= "3.13"
+mcp>=2.3  # probe/mcp_server.py only
